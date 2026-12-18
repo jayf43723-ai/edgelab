@@ -1,0 +1,23 @@
+{% if view %}
+{% for row in view.rows %}
+<div class="kpi-row n6">
+  {% for label, value, tone in row %}
+  <div class="kpi-card"><div class="kpi-label">{{ label }}</div><div class="kpi-value {{ tone }}">{{ value }}</div></div>
+  {% endfor %}
+</div>
+{% endfor %}
+<p class="pool-note" style="margin:0 0 14px;">
+  Teilprofite ersetzt die <strong>Werte der Gewinner</strong> durch die festen Fib-R-Level.
+  Bei 0&nbsp;% bleibt die Klassifikation wie in der CSV (BE bleibt BE); sobald ein
+  Prozent &gt; 0 gesetzt ist, werden BE-Trades, die das Level erreicht haben, zu kleinen
+  Gewinnern. Ein Trade mit <code>geworden=3</code> bekommt Fib1/Fib2/Fib3 im eingestellten
+  Verhältnis: bei Fib&nbsp;1&nbsp;=&nbsp;0&nbsp;% läuft alles bis Fib3, bei 50&nbsp;% nur
+  die Hälfte (kleinerer Fib3-Gewinn), bei 100&nbsp;% nichts. Verluste zählen &minus;1&nbsp;%.
+</p>
+<div class="card">
+  <h2>Equity Curve (Teilprofite)</h2>
+  {{ view.chart_svg|safe }}
+</div>
+{% else %}
+<div class="card"><div class="empty-state">CSV wählen und auf „Teilprofite berechnen" klicken.</div></div>
+{% endif %}

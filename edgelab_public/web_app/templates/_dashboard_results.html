@@ -1,0 +1,39 @@
+{% if view %}
+{% for row in view.rows %}
+<div class="kpi-row n{{ row|length }}">
+  {% for label, value, tone in row %}
+  <div class="kpi-card"><div class="kpi-label">{{ label }}</div><div class="kpi-value {{ tone }}">{{ value }}</div></div>
+  {% endfor %}
+</div>
+{% endfor %}
+
+<div class="card">
+  <h2>Definitionen <span class="hint">genaue mathematische Herleitung je Kennzahl</span></h2>
+  <div class="def-grid def-grid-compact">
+    {% for title, text in view.definitions %}
+    <div><div class="def-title">{{ title }}</div><div class="def-text">{{ text }}</div></div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card">
+  <h2>Equity Curve</h2>
+  {{ view.chart_svg|safe }}
+</div>
+
+<div class="card" id="trade-card">
+  <h2>Trades <span class="hint">Klick in den Graph springt zum Trade</span></h2>
+  <div class="trade-scroll" id="trade-scroll">
+    <table class="trade-table">
+      <thead><tr><th>#</th><th>Trade</th><th>Fib</th></tr></thead>
+      <tbody>
+        {% for t in view.table %}
+        <tr id="trade-row-{{ t.nr }}"><td>{{ t.nr }}</td><td class="{{ '' if t.neg else 'pos' }}">{{ t.trade }}</td><td>{{ t.fib }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="card"><div class="empty-state">CSV wählen und auf „Analyse starten" klicken.</div></div>
+{% endif %}

@@ -1,0 +1,17 @@
+{% if view %}
+<div class="card">
+  <h2>Monte Carlo Equity Curve</h2>
+  {{ view.chart_svg|safe }}
+</div>
+<div class="card">
+  <h2>Pfade</h2>
+  <div class="table-scroll">
+    <table class="compact">
+      <thead><tr><th>Pfad</th>{% for c in view.columns %}<th class="num">{{ c }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for title, vals in view.rows %}<tr><td>{{ title }}</td>{% for v in vals %}<td class="num">{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="card"><div class="empty-state">CSV wählen und auf „Monte Carlo starten" klicken.</div></div>
+{% endif %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csv_field %}
+{% set nav_active = "fund_stats" %}
+{% block title %}Fund Statistiken - EdgeLab Web{% endblock %}
+{% block content %}
+<h1>Fund Statistiken</h1>
+
+<form class="card" id="calc-form" data-ajax data-target="results-container"
+      method="post" action="{{ url_for('fund.berechnen') }}" enctype="multipart/form-data">
+  <div class="extra-row" style="margin-bottom:0;">
+    {{ csv_field(csv_name) }}
+    <div class="toolbar">
+      <button class="primary" type="submit">Berechnen</button>
+      <span class="status">{% if view %}Fertig{% else %}Bereit{% endif %}</span>
+    </div>
+  </div>
+</form>
+
+<div id="results-container">
+  {% include "_fund_results.html" %}
+</div>
+{% endblock %}

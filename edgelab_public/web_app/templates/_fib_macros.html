@@ -1,0 +1,21 @@
+{% macro small_table(title, head, rows) %}
+<div class="sub-title">{{ title }}</div>
+<table class="compact">
+  <thead><tr><th>{{ head }}</th><th class="num">Anzahl</th><th class="num">%</th></tr></thead>
+  <tbody>{% for a, b, c in rows %}<tr><td>{{ a }}</td><td class="num">{{ b }}</td><td class="num">{{ c }}</td></tr>{% endfor %}</tbody>
+</table>
+{% endmacro %}
+{% macro panel(p, title) %}
+<div class="card">
+  <h2>{{ title }}</h2>
+  <div class="kpi-row n3" style="margin-bottom:6px;">
+    <div class="kpi-card"><div class="kpi-label">Trades</div><div class="kpi-value">{{ p.trades }}</div></div>
+    <div class="kpi-card"><div class="kpi-label">Wins</div><div class="kpi-value">{{ p.wins }}</div></div>
+    <div class="kpi-card"><div class="kpi-label">Winrate</div><div class="kpi-value">{{ p.winrate }}</div></div>
+  </div>
+  {{ small_table("Häufigkeiten", "FIB", p.kombi) }}
+  {{ small_table("Gesetzt", "FIB", p.gesetzt) }}
+  {{ small_table("Gelaufen", "FIB", p.gelaufen) }}
+  {{ small_table("Weiterlauf", "Route", p.weiter) }}
+</div>
+{% endmacro %}

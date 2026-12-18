@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csv_field %}
+{% set nav_active = "dashboard" %}
+{% block title %}Dashboard - EdgeLab Web{% endblock %}
+{% block content %}
+<h1>Dashboard</h1>
+
+<form class="card" id="calc-form" data-ajax data-target="results-container"
+      method="post" action="{{ url_for('dashboard.berechnen') }}" enctype="multipart/form-data">
+  <div class="extra-row" style="margin-bottom:0;">
+    {{ csv_field(csv_name) }}
+    <div class="field">
+      <label for="mode">Modus</label>
+      <select id="mode" name="mode">
+        <option value="Fest" {% if settings.mode == "Fest" %}selected{% endif %}>Fest</option>
+        <option value="Dynamisch" {% if settings.mode == "Dynamisch" %}selected{% endif %}>Dynamisch</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="risk_percent">Risiko %</label>
+      <input type="text" id="risk_percent" name="risk_percent" value="{{ settings.risk_percent }}">
+    </div>
+    <div class="field">
+      <label for="verlustniveau">Verlustniveau (RoR) %</label>
+      <input type="text" id="verlustniveau" name="verlustniveau" value="{{ settings.verlustniveau }}">
+    </div>
+    <div class="toolbar">
+      <button class="primary" type="submit">Analyse starten</button>
+      <span class="status">{% if view %}Fertig{% else %}Bereit{% endif %}</span>
+    </div>
+  </div>
+</form>
+
+<div id="results-container">
+  {% include "_dashboard_results.html" %}
+</div>
+
+<script>
+/* Klick auf die x-Position im Equity-Graph (x = Trades) springt zur Zeile in der Trade-Tabelle. */
+(function () {
+  var NS = "http://www.w3.org/2000/svg";
+  function chartOf(t) { return t.closest ? t.closest("svg[data-trades-link]") : null; }
+  function tradeAt(svg, evt) {
+    var ml = +svg.dataset.ml, pw = +svg.dataset.pw, w = +svg.dataset.w;
+    var n = +svg.dataset.n, trades = +svg.dataset.trades;
+    var r = svg.getBoundingClientRect();
+    var xv = (evt.clientX - r.left) * w / r.width;
+    if (xv < ml || xv > ml + pw || trades < 1) return null;
+    var nr = Math.round((xv - ml) / pw * (n - 1));
+    return Math.min(Math.max(nr, 1), trades);
+  }
+  function seriesOf(svg) {
+    if (!svg._series) {
+      try { svg._series = JSON.parse(svg.dataset.series || "{}"); } catch (e) { svg._series = {}; }
+    }
+    return svg._series;
+  }
+  function ensureEl(svg, cls, tag) {
+    var el = svg.querySelector("." + cls);
+    if (!el) {
+      el = document.createElementNS(NS, tag);
+      el.setAttribute("class", cls);
+      el.setAttribute("pointer-events", "none");
+      svg.appendChild(el);
+    }
+    return el;
+  }
+  function hline(el, x1, x2, y, color) {
+    el.setAttribute("x1", x1); el.setAttribute("x2", x2);
+    el.setAttribute("y1", y); el.setAttribute("y2", y);
+    el.setAttribute("stroke", color); el.setAttribute("stroke-width", "1");
+    el.setAttribute("stroke-dasharray", "3 3"); el.setAttribute("opacity", "0.7");
+  }
+  /* Senkrechte Linie = Trade-Nr., waagerechte Linien = Equity%/DD% an dieser
+     Stelle, auf der jeweils passenden Achse (links/rechts) - alles aus
+     denselben Werten/Skalen wie die Kurven selbst (data-series/-lmin/-lmax/...). */
+  function guide(svg, nr) {
+    var ml = +svg.dataset.ml, mr = +svg.dataset.mr, pw = +svg.dataset.pw, n = +svg.dataset.n;
+    var mt = +svg.dataset.mt, ph = +svg.dataset.ph, w = +svg.dataset.w;
+    var lmin = +svg.dataset.lmin, lmax = +svg.dataset.lmax;
+    var rmin = +svg.dataset.rmin, rmax = +svg.dataset.rmax;
+    var s = seriesOf(svg);
+    var eq = s.equity ? s.equity[nr] : null;
+    var dd = s.dd ? s.dd[nr] : null;
+    var x = ml + pw * nr / (n - 1);
+
+    var vline = ensureEl(svg, "hover-guide", "line");
+    vline.setAttribute("x1", x); vline.setAttribute("x2", x);
+    vline.setAttribute("y1", mt); vline.setAttribute("y2", mt + ph);
+    vline.setAttribute("stroke", "#e8eaf0"); vline.setAttribute("stroke-dasharray", "3 3"); vline.setAttribute("opacity", "0.5");
+
+    var ttxt = ensureEl(svg, "hover-label", "text");
+    ttxt.setAttribute("style", "fill:#e8eaf0;font-size:11px");
+    ttxt.setAttribute("x", Math.min(x + 6, ml + pw - 70)); ttxt.setAttribute("y", mt + 12);
+    ttxt.textContent = "Trade " + nr;
+
+    if (eq != null && lmax > lmin) {
+      var yL = mt + ph * (1 - (eq - lmin) / (lmax - lmin));
+      hline(ensureEl(svg, "hover-guide-l", "line"), ml, w - mr, yL, "#2f6fed");
+      var lt = ensureEl(svg, "hover-label-l", "text");
+      lt.setAttribute("style", "fill:#2f6fed;font-size:11px;font-weight:600");
+      lt.setAttribute("text-anchor", "start"); lt.setAttribute("x", ml + 4);
+      lt.setAttribute("y", Math.max(mt + 10, Math.min(yL - 4, mt + ph - 2)));
+      lt.textContent = eq.toFixed(2) + "%";
+    }
+    if (dd != null && rmax > rmin) {
+      var yR = mt + ph * (1 - (dd - rmin) / (rmax - rmin));
+      hline(ensureEl(svg, "hover-guide-r", "line"), ml, w - mr, yR, "#e5484d");
+      var rt = ensureEl(svg, "hover-label-r", "text");
+      rt.setAttribute("style", "fill:#e5484d;font-size:11px;font-weight:600");
+      rt.setAttribute("text-anchor", "end"); rt.setAttribute("x", w - mr - 4);
+      rt.setAttribute("y", Math.max(mt + 10, Math.min(yR - 4, mt + ph - 2)));
+      rt.textContent = dd.toFixed(2) + "%";
+    }
+  }
+  function clearGuide(svg) {
+    svg.querySelectorAll(".hover-guide,.hover-label,.hover-guide-l,.hover-label-l,.hover-guide-r,.hover-label-r")
+      .forEach(function (e) { e.remove(); });
+  }
+  function jumpTo(nr) {
+    var row = document.getElementById("trade-row-" + nr);
+    var box = document.getElementById("trade-scroll");
+    var card = document.getElementById("trade-card");
+    if (!row || !box) return;
+    document.querySelectorAll("tr.row-hit").forEach(function (r) { r.classList.remove("row-hit"); });
+    row.classList.add("row-hit");
+    if (card) card.scrollIntoView({ behavior: "smooth", block: "start" });
+    var rr = row.getBoundingClientRect(), br = box.getBoundingClientRect();
+    box.scrollTop += (rr.top - br.top) - br.height / 2 + rr.height / 2;
+  }
+  var root = document.getElementById("results-container");
+  root.addEventListener("mousemove", function (e) {
+    var svg = chartOf(e.target); if (!svg) return;
+    var nr = tradeAt(svg, e); if (nr === null) { clearGuide(svg); return; }
+    guide(svg, nr);
+  });
+  root.addEventListener("mouseout", function (e) {
+    var svg = chartOf(e.target); if (svg && !svg.contains(e.relatedTarget)) clearGuide(svg);
+  });
+  root.addEventListener("click", function (e) {
+    var svg = chartOf(e.target); if (!svg) return;
+    var nr = tradeAt(svg, e); if (nr !== null) jumpTo(nr);
+  });
+})();
+</script>
+{% endblock %}

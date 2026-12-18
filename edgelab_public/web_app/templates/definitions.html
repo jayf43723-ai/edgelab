@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% set nav_active = "definitions" %}
+{% block title %}Definitionen - EdgeLab Web{% endblock %}
+{% block content %}
+<h1>Definitionen</h1>
+<div class="def-grid">
+  {% for title, text in items %}
+  <div class="card">
+    <h2>{{ title }}</h2>
+    <div class="def-text">{{ text }}</div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

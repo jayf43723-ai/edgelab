@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csv_field %}
+{% set nav_active = "montecarlo" %}
+{% block title %}Monte Carlo - EdgeLab Web{% endblock %}
+{% block content %}
+<h1>Monte Carlo</h1>
+
+<form class="card" id="calc-form" data-ajax data-target="results-container"
+      data-busy="Berechne… (100 Simulationen dauern ca. 2 Minuten)"
+      method="post" action="{{ url_for('montecarlo.berechnen') }}" enctype="multipart/form-data">
+  <div class="extra-row" style="margin-bottom:0;">
+    {{ csv_field(csv_name) }}
+    <div class="field"><label for="mode">Modus</label>
+      <select id="mode" name="mode">
+        <option value="Fest" {% if shared.mode == "Fest" %}selected{% endif %}>Fest</option>
+        <option value="Dynamisch" {% if shared.mode == "Dynamisch" %}selected{% endif %}>Dynamisch</option>
+      </select></div>
+    <div class="field"><label for="risk_percent">Risiko %</label>
+      <input type="text" id="risk_percent" name="risk_percent" value="{{ shared.risk_percent }}"></div>
+    <div class="field"><label for="sims">Simulationen</label>
+      <input type="text" id="sims" name="sims" value="{{ sims }}"></div>
+    <div class="toolbar">
+      <button class="primary" type="submit">Monte Carlo starten</button>
+      <span class="status">{% if view %}{{ view.sims }} Simulationen abgeschlossen{% else %}Bereit{% endif %}</span>
+    </div>
+  </div>
+</form>
+
+<div id="results-container">
+  {% include "_montecarlo_results.html" %}
+</div>
+{% endblock %}

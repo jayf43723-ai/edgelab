@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csv_field %}
+{% set nav_active = "fib_stats" %}
+{% block title %}Fib Statistiken - EdgeLab Web{% endblock %}
+{% block content %}
+<h1>Fib Statistiken</h1>
+
+<form class="card" id="calc-form" data-ajax data-target="results-container"
+      method="post" action="{{ url_for('fib.berechnen') }}" enctype="multipart/form-data">
+  <div class="extra-row" style="margin-bottom:0;">
+    {{ csv_field(csv_name) }}
+    <div class="field">
+      <label for="left">Auswahl links</label>
+      <select id="left" name="left">
+        {% for c in choices %}<option value="{{ c }}" {% if sel.left == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="right">Auswahl rechts</label>
+      <select id="right" name="right">
+        {% for c in choices %}<option value="{{ c }}" {% if sel.right == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="toolbar">
+      <button class="primary" type="submit">Berechnen</button>
+      <span class="status">{% if view %}Fertig{% else %}Bereit{% endif %}</span>
+    </div>
+  </div>
+</form>
+
+<div id="results-container">
+  {% include "_fib_results.html" %}
+</div>
+{% endblock %}

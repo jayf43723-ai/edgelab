@@ -1,0 +1,7 @@
+{% macro csv_field(csv_name) %}
+<div class="field" style="width:260px;">
+  <label for="csv_file" class="csv-label">CSV-Datei{% if csv_name %} (aktuell: {{ csv_name }}){% endif %}</label>
+  <label for="csv_file" class="file-picker-btn">Datei wählen…</label>
+  <input type="file" id="csv_file" name="csv_file" accept=".csv">
+</div>
+{% endmacro %}

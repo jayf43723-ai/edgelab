@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csv_field %}
+{% set nav_active = "poisson" %}
+{% block title %}Poisson - EdgeLab Web{% endblock %}
+{% block content %}
+<h1>Poisson-Approximation</h1>
+
+<form class="card" id="calc-form" data-ajax data-target="results-container"
+      method="post" action="{{ url_for('poisson.berechnen') }}" enctype="multipart/form-data">
+  <h2>Parameter</h2>
+  <div class="extra-row">
+    {{ csv_field(csv_name) }}
+    <div class="field" style="width:220px;"><label for="threshold">Loss/Win Series Threshold (%)</label>
+      <input type="text" id="threshold" name="threshold" value="{{ s.threshold }}"></div>
+    <div class="field" style="width:220px;"><label for="consecutive">Consecutive Threshold (Trades)</label>
+      <input type="text" id="consecutive" name="consecutive" value="{{ s.consecutive }}"></div>
+  </div>
+  <div class="extra-row" style="margin-bottom:16px;">
+    {% for key, title in blocks %}
+    <div class="field" style="width:200px;"><label for="tf_{{ key }}">Zeitraum – {{ title }}</label>
+      <select id="tf_{{ key }}" name="tf_{{ key }}">
+        {% for t in timeframes %}<option value="{{ t }}" {% if s.tf[key] == t %}selected{% endif %}>{{ t }}</option>{% endfor %}
+      </select></div>
+    {% endfor %}
+  </div>
+  <div class="toolbar">
+    <button class="primary" type="submit">Poisson starten</button>
+    <span class="status">{% if view %}Poisson berechnet{% else %}Bereit{% endif %}</span>
+  </div>
+</form>
+
+<div id="results-container">
+  {% include "_poisson_results.html" %}
+</div>
+{% endblock %}

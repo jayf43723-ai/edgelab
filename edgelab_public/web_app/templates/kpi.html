@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+{% set nav_active = "kpi" %}
+{% block title %}KPI Robustheit - EdgeLab Web{% endblock %}
+{% block content %}
+<h1>KPI Robustheit</h1>
+
+<div class="kpi-layout">
+  <form class="card" id="calc-form" method="post" action="{{ url_for('kpi_berechnen') }}" enctype="multipart/form-data">
+    <h2>Einstellungen</h2>
+
+    <div class="extra-row" style="margin-bottom:20px;">
+      <div class="field" style="width:260px;">
+        <label for="csv_file" id="csv-label">CSV-Datei{% if csv_name %} (aktuell: {{ csv_name }}){% endif %}</label>
+        <label for="csv_file" class="file-picker-btn">Datei wählen…</label>
+        <input type="file" id="csv_file" name="csv_file" accept=".csv">
+      </div>
+      <div class="field">
+        <label for="mode">Modus</label>
+        <select id="mode" name="mode">
+          <option value="Fest" {% if settings.mode == "Fest" %}selected{% endif %}>Fest</option>
+          <option value="Dynamisch" {% if settings.mode == "Dynamisch" %}selected{% endif %}>Dynamisch</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="risk_percent">Risiko %</label>
+        <input type="text" id="risk_percent" name="risk_percent" value="{{ settings.risk_percent }}">
+      </div>
+    </div>
+
+    <h3 class="section-label">Ebene 1</h3>
+    <div class="extra-row">
+      <div class="field">
+        <label for="fib1_r">Fib 1 (geworden=1) - Gewinn (R)</label>
+        <input type="text" id="fib1_r" name="fib1_r" placeholder="unverändert" value="{{ settings.fib1_r }}">
+      </div>
+      <div class="field">
+        <label for="fib2_r">Fib 2 (geworden=2, inkl. 1,2/3,2) - Gewinn (R)</label>
+        <input type="text" id="fib2_r" name="fib2_r" placeholder="unverändert" value="{{ settings.fib2_r }}">
+      </div>
+      <div class="field">
+        <label for="fib3_r">Fib 3 (nur 3,3) - Gewinn (R)</label>
+        <input type="text" id="fib3_r" name="fib3_r" placeholder="unverändert" value="{{ settings.fib3_r }}">
+      </div>
+    </div>
+
+    <h3 class="section-label">Ebene 2</h3>
+    <div class="path-row">
+      <div class="path-box">
+        <div class="head">
+          <span class="label">2 → 1</span>
+          <label class="switch">
+            <input type="checkbox" name="kpi_21_enabled" {% if settings.kpi_21_enabled %}checked{% endif %}>
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="weight-row">
+          <label for="gewichtung_21">Gewichtung:</label>
+          <input type="text" id="gewichtung_21" name="gewichtung_21" value="{{ settings.gewichtung_21 }}">
+        </div>
+      </div>
+      <div class="path-box">
+        <div class="head">
+          <span class="label">3 → 1</span>
+          <label class="switch">
+            <input type="checkbox" name="kpi_31_enabled" {% if settings.kpi_31_enabled %}checked{% endif %}>
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="weight-row">
+          <label for="gewichtung_31">Gewichtung:</label>
+          <input type="text" id="gewichtung_31" name="gewichtung_31" value="{{ settings.gewichtung_31 }}">
+        </div>
+      </div>
+      <div class="path-box">
+        <div class="head">
+          <span class="label">3 → 2</span>
+          <label class="switch">
+            <input type="checkbox" name="kpi_32_enabled" {% if settings.kpi_32_enabled %}checked{% endif %}>
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="weight-row">
+          <label for="gewichtung_32">Gewichtung:</label>
+          <input type="text" id="gewichtung_32" name="gewichtung_32" value="{{ settings.gewichtung_32 }}">
+        </div>
+      </div>
+    </div>
+
+    <div class="extra-row">
+      <div class="field">
+        <label for="gewichtung_2x">2,x Gewichtung</label>
+        <input type="text" id="gewichtung_2x" name="gewichtung_2x" value="{{ settings.gewichtung_2x }}">
+      </div>
+      <div class="field">
+        <label for="gewichtung_33">3,3 Gewichtung</label>
+        <input type="text" id="gewichtung_33" name="gewichtung_33" value="{{ settings.gewichtung_33 }}">
+      </div>
+      <div class="field">
+        <label for="anteil_31">3,1 Anteil</label>
+        <input type="text" id="anteil_31" name="anteil_31" value="{{ settings.anteil_31 }}">
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <button class="primary" type="submit">Robustheit berechnen</button>
+      <span class="status" id="calc-status">
+        {%- if error %}Fehler{% elif result %}Fertig{% else %}Bereit{% endif -%}
+      </span>
+    </div>
+  </form>
+
+  <aside class="card info-panel">
+    <h2>R der ersetzten KPIs</h2>
+    <p>Hier wird bestimmt, wie hoch das R eines ersetzten KPIs ist.<br>Aktuell: 0R / BE.</p>
+
+    <h3>Veränderung%</h3>
+    <p>Jeder aktive Pfad nimmt sich X&nbsp;% von seinem EIGENEN, tatsächlich vorhandenen
+      Gewinner-Pool - kein gemeinsamer Topf über die Pfade hinweg.<br>Beispiel bei 50&nbsp;%:
+      2→1 nimmt 50&nbsp;% vom 2→1-Pool, 3→1 nimmt 50&nbsp;% vom 3→1-Pool, unabhängig
+      voneinander. Der tatsächliche CSV-Bestand ist dabei immer die harte Obergrenze - nie
+      mehr, als wirklich an Gewinnern vorhanden ist.</p>
+
+    <h3>Pools</h3>
+    <p>2→1 ersetzt alle Gewinner, die bis Fib 2 oder weiter gelaufen sind: Fib (2,2) und (2,3).
+      3→1 und 3→2 ersetzen Gewinner mit Fib (3,3), aufgeteilt per 3,1 Anteil. Gewinner mit anderen
+      Fib-Kombinationen (z.&nbsp;B. gesetzt&nbsp;=&nbsp;1) gehören zu keinem Pool, werden nie ersetzt
+      und tragen unverändert zur Winrate bei - Bestand je Kombination siehe Tabelle „Pools“.</p>
+
+    <h3>Avg Win / Avg Loss</h3>
+    <p>Intern als R-Wert (Mittel der R_effektiv von Gewinnern bzw. Verlierern). Anzeige in %:
+      Avg R × Risiko × 100.</p>
+
+    <h3>Gewichtung</h3>
+    <p>Die Gewichtung vergrößert nie einen Pool: Obergrenze ist immer der tatsächliche CSV-Bestand an
+      Gewinnern. Sie bestimmt nur das <em>Verhältnis</em>, in dem die aktiven Pfade abgebaut werden.
+      Gesamtgewichtung je Pfad: 2→1 = Gewichtung × 2,x · 3→1 = Gewichtung × 3,3 · 3→2 = Gewichtung × 3,3.
+      Der Pfad mit der kleinsten Gesamtgewichtung läuft linear (X&nbsp;% Veränderung = X&nbsp;% seines
+      Pools), die anderen entsprechend schneller, höchstens bis 100&nbsp;% ihres eigenen Pools.
+      Gleiche Gewichtungen (egal wie hoch) = alle Pfade linear. Bei 100&nbsp;% ist jeder aktive Pool
+      komplett ersetzt.<br>Beispiel: 2→1 Gesamtgewichtung 2, 3→1 Gesamtgewichtung 1, Veränderung 25&nbsp;%
+      → 2→1 hat 50&nbsp;% seines Pools ersetzt, 3→1 25&nbsp;% seines Pools.</p>
+
+    <h3>2,x</h3>
+    <p>Gruppen-Gewichtung des (2,2)+(2,3)-Pools - multipliziert sich mit der Gewichtung des 2→1-Schalters.</p>
+
+    <h3>3,3</h3>
+    <p>Gruppen-Gewichtung des (3,3)-Pools - multipliziert sich mit der Gewichtung von 3→1 bzw. 3→2.</p>
+
+    <h3>3,1 Anteil</h3>
+    <p>Bestimmt, welcher Anteil der 3,3-Gewinner für 3 → 1 verwendet wird. Der Rest geht
+      automatisch an 3 → 2.<br>Beispiel: 60&nbsp;% → 60&nbsp;% für 3 → 1, 40&nbsp;% für 3 → 2.</p>
+
+    <h3>Grenze</h3>
+    <p>Es können nur die tatsächlich vorhandenen Gewinner aus der CSV ersetzt werden.</p>
+
+    <h3>Konfidenzintervall</h3>
+    <p>Die 95&nbsp;% beziehen sich auf die Methode, nicht auf dieses eine Intervall: würde man die
+      Stichprobe immer wieder neu ziehen und jedes Mal ein 95%-CI berechnen, würden etwa 95&nbsp;%
+      dieser Intervalle den wahren Anteil enthalten. Für das konkrete Intervall hier ist der wahre
+      Anteil entweder drin oder nicht - nur wissen wir nicht, welcher Fall zutrifft.</p>
+  </aside>
+</div>
+
+<div id="results-container">
+  {% include "_kpi_results.html" %}
+</div>
+
+<script>
+(function () {
+  var form = document.getElementById("calc-form");
+  var statusEl = document.getElementById("calc-status");
+  var resultsEl = document.getElementById("results-container");
+  var fileInput = document.getElementById("csv_file");
+  var fileLabel = document.getElementById("csv-label");
+
+  fileInput.addEventListener("change", function () {
+    if (fileInput.files && fileInput.files.length > 0) {
+      fileLabel.textContent = "CSV-Datei (aktuell: " + fileInput.files[0].name + ")";
+    }
+  });
+
+  form.addEventListener("submit", async function (evt) {
+    evt.preventDefault();
+    var btn = form.querySelector("button[type=submit]");
+    btn.disabled = true;
+    statusEl.className = "status";
+    statusEl.textContent = "Berechne…";
+    try {
+      var resp = await fetch(form.action, { method: "POST", body: new FormData(form) });
+      var data = await resp.json();
+      resultsEl.innerHTML = data.results_html;
+      if (data.success) {
+        statusEl.textContent = "Fertig";
+      } else {
+        statusEl.className = "status error";
+        statusEl.textContent = data.error || "Fehler";
+      }
+    } catch (err) {
+      statusEl.className = "status error";
+      statusEl.textContent = "Fehler: " + err;
+    } finally {
+      btn.disabled = false;
+    }
+  });
+})();
+</script>
+{% endblock %}

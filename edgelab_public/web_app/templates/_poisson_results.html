@@ -1,0 +1,14 @@
+{% if view %}
+<div class="kpi-row n3">
+  {% for key, title in blocks %}
+  <div class="card" style="margin-bottom:0;">
+    <h2>{{ title }}</h2>
+    <table class="compact">
+      <tbody>{% for label, value in view[key] %}<tr><td>{{ label }}</td><td class="num"><strong>{{ value }}</strong></td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card"><div class="empty-state">CSV wählen und auf „Poisson starten" klicken.</div></div>
+{% endif %}

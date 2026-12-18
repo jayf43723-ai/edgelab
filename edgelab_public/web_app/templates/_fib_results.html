@@ -1,0 +1,16 @@
+{% from "_fib_macros.html" import panel %}
+{% if view %}
+<div class="panel-grid">
+  {{ panel(view.left, "Links") }}
+  {{ panel(view.right, "Rechts") }}
+</div>
+<div class="card">
+  <h2>Weiterlauf (95%-CI)</h2>
+  <table class="compact">
+    <thead><tr><th>Kennzahl</th><th class="num">N</th><th class="num">Anteil</th><th class="num">95% CI</th></tr></thead>
+    <tbody>{% for a, n, an, ci in view.ci %}<tr><td>{{ a }}</td><td class="num">{{ n }}</td><td class="num">{{ an }}</td><td class="num">{{ ci }}</td></tr>{% endfor %}</tbody>
+  </table>
+</div>
+{% else %}
+<div class="card"><div class="empty-state">CSV wählen und auf „Berechnen" klicken.</div></div>
+{% endif %}

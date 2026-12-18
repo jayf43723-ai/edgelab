@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csv_field %}
+{% set nav_active = "teilprofite" %}
+{% block title %}Teilprofite - EdgeLab Web{% endblock %}
+{% block content %}
+<h1>Teilprofite</h1>
+
+<form class="card" id="calc-form" data-ajax data-target="results-container"
+      method="post" action="{{ url_for('teilprofite.berechnen') }}" enctype="multipart/form-data">
+  <div class="extra-row">
+    {{ csv_field(csv_name) }}
+    <div class="field">
+      <label for="mode">Berechnung</label>
+      <select id="mode" name="mode">
+        <option value="Fest" {% if shared.mode == "Fest" %}selected{% endif %}>Fest</option>
+        <option value="Dynamisch" {% if shared.mode == "Dynamisch" %}selected{% endif %}>Dynamisch</option>
+      </select>
+    </div>
+    <div class="field"><label for="risk_percent">Risiko %</label>
+      <input type="text" id="risk_percent" name="risk_percent" value="{{ shared.risk_percent }}"></div>
+    <div class="field"><label for="verlustniveau">Verlustniveau (RoR) %</label>
+      <input type="text" id="verlustniveau" name="verlustniveau" value="{{ shared.verlustniveau }}"></div>
+  </div>
+
+  <div class="path-row" style="grid-template-columns: repeat(3, 1fr);">
+    {% for n in (1, 2) %}
+    <div class="path-box">
+      <div class="head"><span class="label">Fib {{ n }}</span></div>
+      <div class="extra-row" style="margin-bottom:0;">
+        <div class="field" style="width:110px;"><label for="fib{{ n }}_pct">Prozent %</label>
+          <input type="text" id="fib{{ n }}_pct" name="fib{{ n }}_pct" value="{{ s['fib%d_pct' % n] }}"></div>
+        <div class="field" style="width:110px;"><label for="fib{{ n }}_level">R-Level</label>
+          <input type="text" id="fib{{ n }}_level" name="fib{{ n }}_level" value="{{ s['fib%d_level' % n] }}"></div>
+        <div class="field" style="width:110px;"><label for="fib{{ n }}_freq">Häufigkeit</label>
+          <select id="fib{{ n }}_freq" name="fib{{ n }}_freq">
+            {% for f in ("1x", "2x", "3x") %}<option value="{{ f }}" {% if s['fib%d_freq' % n] == f %}selected{% endif %}>{{ f }}</option>{% endfor %}
+          </select></div>
+      </div>
+    </div>
+    {% endfor %}
+    <div class="path-box">
+      <div class="head"><span class="label">Fib 3</span></div>
+      <div class="extra-row" style="margin-bottom:0;">
+        <div class="field" style="width:110px;"><label for="fib3_level">R-Level (Rest)</label>
+          <input type="text" id="fib3_level" name="fib3_level" value="{{ s['fib3_level'] }}" placeholder="leer = End-R"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <button class="primary" type="submit">Teilprofite berechnen</button>
+    <button class="primary secondary" type="button" id="save-btn">Einstellungen speichern</button>
+    <button class="primary secondary" type="button" id="sweep-btn">Parameter Sweep starten</button>
+    <span class="status" id="sweep-status">{% if view %}Fertig{% else %}Bereit{% endif %}</span>
+    <span class="status" id="save-status"></span>
+  </div>
+  <p class="help-text" style="margin:12px 0 0;">
+    <strong>Teilprofite berechnen</strong> - rechnet mit genau den Werten, die jetzt in den Feldern stehen.<br>
+    <strong>Einstellungen speichern</strong> - merkt sich die Feldwerte, damit sie nach einem Tab-/Seitenwechsel nicht zurückspringen
+    (wird auch automatisch bei jeder Änderung und bei „berechnen“ gespeichert).<br>
+    <strong>Parameter Sweep starten</strong> - probiert automatisch alle Kombinationen von Fib&nbsp;1&nbsp;% und Fib&nbsp;2&nbsp;%
+    in 10-%-Schritten durch (Häufigkeit 1x, R-Level wie eingestellt), nimmt die mit der höchsten EV, trägt sie in die Felder ein
+    und rechnet damit. Gespeichert wird sie erst mit „Einstellungen speichern“.
+  </p>
+</form>
+
+<div id="results-container">
+  {% include "_teilprofite_results.html" %}
+</div>
+
+<script>
+(function () {
+  var form = document.getElementById("calc-form");
+  var sweepBtn = document.getElementById("sweep-btn");
+  var saveBtn = document.getElementById("save-btn");
+  var status = document.getElementById("sweep-status");
+  var saveStatus = document.getElementById("save-status");
+  var target = document.getElementById("results-container");
+
+  function formDataOhneDatei() { var fd = new FormData(form); fd.delete("csv_file"); return fd; }
+  async function speichern(still) {
+    try {
+      var resp = await fetch("{{ url_for('teilprofite.speichern') }}", { method: "POST", body: formDataOhneDatei() });
+      var data = await resp.json();
+      saveStatus.className = "status";
+      saveStatus.textContent = data.success ? (still ? "gespeichert" : data.status) : "Speichern fehlgeschlagen";
+    } catch (err) { saveStatus.className = "status error"; saveStatus.textContent = "Speichern fehlgeschlagen: " + err; }
+  }
+  saveBtn.addEventListener("click", function () { speichern(false); });
+  // jede Aenderung eines Feldes wird sofort gespeichert -> nichts springt mehr zurueck
+  form.addEventListener("change", function (e) { if (e.target && e.target.type !== "file") speichern(true); });
+
+  sweepBtn.addEventListener("click", async function () {
+    sweepBtn.disabled = true;
+    status.className = "status";
+    status.textContent = "Sweep läuft…";
+    try {
+      var resp = await fetch("{{ url_for('teilprofite.sweep') }}", { method: "POST", body: new FormData(form) });
+      var data = await resp.json();
+      target.innerHTML = data.results_html;
+      if (data.success) {
+        status.textContent = data.sweep_status;
+        ["fib1_pct", "fib2_pct", "fib1_freq", "fib2_freq"].forEach(function (k) {
+          var el = form.querySelector("#" + k); if (el && data.settings[k] !== undefined) el.value = data.settings[k];
+        });
+      } else {
+        status.className = "status error";
+        status.textContent = data.error || "Fehler";
+      }
+    } catch (err) {
+      status.className = "status error";
+      status.textContent = "Fehler: " + err;
+    } finally { sweepBtn.disabled = false; }
+  });
+})();
+</script>
+{% endblock %}

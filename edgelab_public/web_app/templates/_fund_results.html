@@ -1,0 +1,47 @@
+{% macro horizontal(title, t) %}
+<div class="card">
+  <h2>{{ title }}</h2>
+  <div class="table-scroll">
+    <table class="compact">
+      <thead><tr><th>Fund Bias</th>{% for k in t.kopf %}<th class="num">{{ k }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for name, zellen in t.zeilen %}
+        <tr><td>{{ name }}</td>{% for z in zellen %}<td class="num">{{ z }}</td>{% endfor %}</tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endmacro %}
+{% if view %}
+<div class="card">
+  <h2>Kategorien</h2>
+  <div class="table-scroll">
+    <table class="compact">
+      <thead><tr><th>Kategorie</th>{% for k in view.kategorien %}<th class="num">{{ k }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for label, werte in view.haupt %}
+        <tr><td>{{ label }}</td>{% for w in werte %}<td class="num">{{ w }}</td>{% endfor %}</tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="kpi-row n3">
+  {% for g in view.gruppen %}
+  <div class="card" style="margin-bottom:0;">
+    <h2>{{ g.name }}</h2>
+    <table class="compact">
+      <tbody>{% for label, w in g.zeilen %}<tr><td>{{ label }}</td><td class="num">{{ w }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  {% endfor %}
+</div>
+
+<div style="height:20px"></div>
+{{ horizontal("Fund Bias × Fib Weiterlauf", view.weiterlauf) }}
+{{ horizontal("Fund Bias × Fib-Verteilung", view.verteilung) }}
+{% else %}
+<div class="card"><div class="empty-state">CSV wählen und auf „Berechnen" klicken.</div></div>
+{% endif %}
